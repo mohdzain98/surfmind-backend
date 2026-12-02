@@ -172,6 +172,37 @@ class SearchResponse(BaseModel):
     duration_ms: int | None = None
 
 
+class SavedAddRequest(BaseModel):
+    """Request schema for saving a search result as a link."""
+
+    browser_uuid: str = Field(
+        validation_alias=AliasChoices("browser_uuid", "browserUuid")
+    )
+    url: str
+    title: str | None = None
+    source_type: str | None = None
+    saved_from_query: str | None = None
+    snippet: str | None = None
+
+
+class SavedListRequest(BaseModel):
+    """Request schema for listing an account's saved links."""
+
+    browser_uuid: str = Field(
+        validation_alias=AliasChoices("browser_uuid", "browserUuid")
+    )
+
+
+class SavedRemoveRequest(BaseModel):
+    """Request schema for removing a saved link by `id` or by `url`."""
+
+    browser_uuid: str = Field(
+        validation_alias=AliasChoices("browser_uuid", "browserUuid")
+    )
+    id: int | None = None
+    url: str | None = None
+
+
 class RecentSearchesRequest(BaseModel):
     """Request schema for fetching an account's recent searches.
 

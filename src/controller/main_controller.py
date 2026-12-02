@@ -17,6 +17,7 @@ from sqlalchemy import text
 from src.controller.admin_controller import router as admin_router
 from src.controller.core_controller import redis_client
 from src.controller.core_controller import router as core_router
+from src.controller.saved_controller import router as saved_router
 from src.controller.sync_controller import router as sync_router
 from src.db.session import async_session_factory
 from src.utility.db_log_handler import start_listener, stop_listener
@@ -71,6 +72,7 @@ app.add_middleware(
 
 app.include_router(core_router)
 app.include_router(sync_router)
+app.include_router(saved_router)
 app.include_router(admin_router)
 
 
