@@ -523,7 +523,7 @@ class CoreRetrieval:
         strictness preset instead of an LLM judge. Reuses the same hybrid
         retrieval (BM25 + pgvector, folder filters, per-page dedup) as
         Standard mode; only what happens *after* retrieval differs. See
-        `docs/task_and_plans/fast_mode.md`.
+        `docs/task_and_plans/done/fast_mode.md`.
         """
         preset_name, preset = resolve_preset(data.fast_strictness)
         max_results = clamp_max_results(data.max_results, preset["max_results"])
