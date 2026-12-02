@@ -132,6 +132,10 @@ class Settings(BaseSettings):
         """
         return self._free_or_pro("ingestion", "history_cap", tier=tier)
 
+    def saved_links_limit(self, tier: str) -> int:
+        """Max saved links per account, tier-split (saved.links)."""
+        return self._free_or_pro("saved", "links", tier=tier)
+
     def _free_or_pro(self, *path: str, tier: str) -> Any:
         """Read a value nested under `<path>.free` or `<path>.pro`, by tier."""
         node: Any = self._params

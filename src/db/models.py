@@ -15,6 +15,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -259,6 +260,40 @@ class SearchHistory(Base):
     # saved client-side.
     mode: Mapped[str] = mapped_column(String, nullable=False, server_default="standard")
     fast_strictness: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class SavedItem(Base):
+    """A link the user starred from a search result, kept per sync account.
+
+    Self-contained: stores its own title/url/snippet and is neither embedded
+    nor part of retrieval, so history caps, Clear History, and a page
+    leaving `pages` never affect it. `normalized_url` (tracking params and
+    fragment stripped) is what's unique per account, so the same page saved
+    twice via different URLs collapses to one row.
+    """
+
+    __tablename__ = "saved_items"
+    __table_args__ = (
+        UniqueConstraint("user_id", "normalized_url", name="uq_saved_user_url"),
+        Index("ix_saved_items_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("sync_accounts.id", ondelete="CASCADE"), nullable=False
+    )
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    normalized_url: Mapped[str] = mapped_column(Text, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    domain: Mapped[str] = mapped_column(String, nullable=False, server_default="")
+    source_type: Mapped[str] = mapped_column(
+        String, nullable=False, server_default="unknown"
+    )
+    saved_from_query: Mapped[str | None] = mapped_column(Text, nullable=True)
+    snippet: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
