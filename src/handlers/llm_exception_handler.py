@@ -2,7 +2,7 @@
 # Licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
 # Commercial use requires a separate license: https://surfmind.docschat.in/contact
 
-from src.handlers.mappers import OpenAIExceptionMapper, GeminiExceptionMapper
+from src.handlers.mappers import GeminiExceptionMapper, OpenAIExceptionMapper
 
 
 class LLMExceptionHandler:

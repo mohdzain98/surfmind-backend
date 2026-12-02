@@ -5,6 +5,7 @@
 """Resolve important filesystem paths relative to the backend root."""
 
 from pathlib import Path
+
 from src.utility.logger import AppLogger
 
 logger = AppLogger.get_logger(__name__)
@@ -37,7 +38,10 @@ class PathResolver:
         Ensures directory exists if it's a folder.
         """
         if name not in cls.DIR_MAP:
-            msg = f"Unknown directory key: '{name}'. Valid keys: {list(cls.DIR_MAP.keys())}"
+            msg = (
+                f"Unknown directory key: '{name}'. "
+                f"Valid keys: {list(cls.DIR_MAP.keys())}"
+            )
             logger.error(msg)
             raise KeyError(msg)
 

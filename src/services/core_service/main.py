@@ -597,7 +597,6 @@ class CoreRetrieval:
         Keeps latency between steps to mimic real execution timing.
         """
 
-        ques = data.query
         flag = data.flag
 
         # ----------------------------

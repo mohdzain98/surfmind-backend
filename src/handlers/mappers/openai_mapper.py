@@ -2,7 +2,8 @@
 # Licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
 # Commercial use requires a separate license: https://surfmind.docschat.in/contact
 
-from openai import RateLimitError, AuthenticationError
+from openai import AuthenticationError, RateLimitError
+
 from src.handlers.mappers.base_mapper import BaseExceptionMapper
 
 

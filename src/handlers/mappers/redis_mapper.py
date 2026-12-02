@@ -3,10 +3,10 @@
 # Commercial use requires a separate license: https://surfmind.docschat.in/contact
 
 from redis.exceptions import (
-    ConnectionError,
-    TimeoutError,
     AuthenticationError,
+    ConnectionError,
     RedisError,
+    TimeoutError,
 )
 
 from src.handlers.mappers.base_mapper import BaseExceptionMapper
