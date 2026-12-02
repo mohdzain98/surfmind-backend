@@ -33,8 +33,8 @@ See `README.md` for environment setup, `.env`, Postgres, and migrations.
   -m "..."`, then review the generated file — autogenerate doesn't always
   get constraints/indexes right).
 - Test migrations against a real local Postgres before merging
-  (`alembic upgrade head`, then `alembic downgrade -1` and upgrade again
-  to check the downgrade path) — this repo has no
+  (`docker compose up -d`, `alembic upgrade head`, then `alembic downgrade
+  -1` and upgrade again to check the downgrade path) — this repo has no
   migration test suite, so this is the only verification.
 - All storage/retrieval is scoped to the resolved `sync_account_id`
   (`src/services/sync_service/sync.py::resolve_sync_account_id`), never a

@@ -8,6 +8,46 @@ not a single day's work.
 ## upcoming
 - sensitive data protection
 
+## 2026-12-02 — Saved links and pinned searches (1.82.0)
+
+### Added
+- **Saved links**: star a search result to keep it in one synced place,
+  per sync account (so it appears on every linked browser). New
+  `POST /v1/saved/add`, `/list`, `/remove` (`saved_items` table). Adding
+  is idempotent per *normalized* URL (tracking params, fragment, trailing
+  slash and host casing ignored — new `src/utility/url.py`), so the same
+  page saved twice is one row. Saved links store their own
+  title/url/snippet and are not embedded or part of retrieval, so history
+  caps and Clear History never affect them. Free cap is 20
+  (`saved.links` in `config/params.<env>.yml`). At the cap, add returns a
+  typed `409 {"code": "limit_reached", ...}` — it never drops a save
+  silently; invalid URLs return `422 {"code": "invalid_url"}`.
+- The cap holds under concurrent saves from two linked browsers: adds
+  serialize per account on a row lock (counting inside the insert's
+  transaction is not enough under Postgres's default isolation — a test
+  without the lock let 5 of 8 simultaneous saves through at 19 of 20).
+- **Pinned searches**: `POST /v1/recent-searches/pin` keeps a Recent
+  Searches entry (with its stored answer/results) through retention-cap
+  eviction; cap 5 (`saved.pinned_searches`). `/v1/recent-searches` now
+  returns pinned rows first (even when older than the newest ones), a
+  `pinned` flag per row, and `pinned_count`/`pinned_limit`. Pinning never
+  re-runs the query.
+- `POST /v1/recent-searches/clear` (new): clears Recent Searches, keeping
+  pinned ones unless `keep_pinned` is false.
+- Admin: `saved_links_total`, `accounts_with_saved_links`,
+  `pinned_searches_total` on `/status/stats`; `savedLinksCount` and
+  `pinnedSearchesCount` on `/accounts/{id}`.
+
+### Changed
+- Clear All Data (`DELETE /v1/user/data`) now also removes saved links.
+  Clear History deliberately does not. Deleting an account removes its
+  saved links through the foreign-key cascade.
+- Retention-cap eviction of Recent Searches now ignores pinned rows.
+- Migration `0015` adds `saved_items` and `search_history.pinned`/
+  `pinned_at`. The unreleased `categorization` branch's migrations will
+  renumber to follow it when that branch merges.
+- Logs for these routes carry counts only, never URLs, titles or queries.
+
 ## 2026-11-26 — Task-request notice (1.81.1)
 
 ### Added

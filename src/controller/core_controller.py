@@ -32,8 +32,10 @@ from src.db.session import async_session_factory, get_db
 from src.handlers.llm_exception_handler import llm_exc_handler
 from src.handlers.redis_exception_handler import redis_exc_handler
 from src.models.core import (
+    ClearRecentSearchesRequest,
     DataRequest,
     HistoryItem,
+    PinSearchRequest,
     RecentSearchesRequest,
     SearchRequest,
     SearchResponse,
@@ -46,12 +48,17 @@ from src.services.privacy_service.privacy import (
     clear_history,
     resolve_history_clear_range,
 )
+from src.services.saved_service.saved import SavedLimitReached, get_tier
 from src.services.search_history_service.search_history import (
+    SearchNotFound,
+    clear_recent_searches,
     get_recent_searches,
     persist_search,
+    set_pinned,
 )
 from src.services.sync_service.sync import get_device_names, resolve_sync_account_id
 from src.utility.logger import AppLogger
+from src.utility.settings import settings
 
 logger = AppLogger.get_logger(__name__)
 
@@ -483,7 +490,74 @@ async def recent_searches_route(
     searches = await get_recent_searches(
         user_id=str(sync_account_id), limit=payload.limit, db=db
     )
-    return {"searches": searches}
+    tier = await get_tier(sync_account_id, db)
+    return {
+        "searches": searches,
+        "pinned_count": sum(1 for row in searches if row["pinned"]),
+        "pinned_limit": settings.pinned_searches_limit(tier),
+    }
+
+
+@router.post("/recent-searches/pin", response_model=Dict[str, Any])
+async def pin_search_route(
+    payload: PinSearchRequest, db: AsyncSession = Depends(get_db)
+):
+    """Pin or unpin a stored Recent Search. Pinning keeps it (with its stored
+    answer/results) through retention-cap eviction; it never re-runs the query.
+    409 `limit_reached` at the pinned cap, 404 `not_found` for an unknown id.
+    """
+    sync_account_id = await resolve_sync_account_id(
+        browser_uuid=payload.browser_uuid, db=db
+    )
+    tier = await get_tier(sync_account_id, db)
+    try:
+        result = await set_pinned(
+            user_id=sync_account_id,
+            search_id=payload.id,
+            pinned=payload.pinned,
+            tier=tier,
+            db=db,
+        )
+    except SearchNotFound as exc:
+        raise HTTPException(404, detail={"code": "not_found"}) from exc
+    except SavedLimitReached as exc:
+        raise HTTPException(
+            409,
+            detail={
+                "code": "limit_reached",
+                "resource": exc.resource,
+                "limit": exc.limit,
+                "count": exc.count,
+            },
+        ) from exc
+    logger.info(
+        "search pin: account=%s pinned=%s count=%d",
+        sync_account_id,
+        result["pinned"],
+        result["pinned_count"],
+    )
+    return result
+
+
+@router.post("/recent-searches/clear", response_model=Dict[str, Any])
+async def clear_recent_searches_route(
+    payload: ClearRecentSearchesRequest, db: AsyncSession = Depends(get_db)
+):
+    """Delete this account's Recent Searches. Pinned ones are kept unless
+    `keep_pinned` is false. Does not touch pages or saved links."""
+    sync_account_id = await resolve_sync_account_id(
+        browser_uuid=payload.browser_uuid, db=db
+    )
+    removed = await clear_recent_searches(
+        user_id=sync_account_id, keep_pinned=payload.keep_pinned, db=db
+    )
+    logger.info(
+        "recent searches cleared: account=%s removed=%d keep_pinned=%s",
+        sync_account_id,
+        removed,
+        payload.keep_pinned,
+    )
+    return {"removed": removed, "kept_pinned": payload.keep_pinned}
 
 
 @router.delete("/user/history", response_model=Dict[str, Any])
@@ -493,7 +567,8 @@ async def clear_history_route(
     db: AsyncSession = Depends(get_db),
 ):
     """Delete this account's history pages/sections/embeddings and Redis
-    cache. Bookmarks, search history, and account/sync setup are untouched.
+    cache. Bookmarks, search history, saved links, and account/sync setup are
+    untouched.
     Scoped to `sync_account_id`, so a synced user's delete reaches every
     linked browser, not just the requesting one.
 
@@ -533,10 +608,11 @@ async def clear_history_route(
 @router.delete("/user/data", response_model=Dict[str, Any])
 async def clear_all_data_route(browser_uuid: str, db: AsyncSession = Depends(get_db)):
     """Full wipe: pages (history + bookmarks), sections, embeddings,
-    search history, and the matching Redis cache. Does not touch the
-    `sync_accounts`/`users`/`sync_codes` rows — account, tier, and browser
-    links are preserved. Scoped to `sync_account_id`, so this clears every
-    linked browser's data, not just the requesting one.
+    search history (pinned included), saved links, and the matching Redis
+    cache. Does not touch the `sync_accounts`/`users`/`sync_codes` rows —
+    account, tier, and browser links are preserved. Scoped to
+    `sync_account_id`, so this clears every linked browser's data, not just
+    the requesting one.
     """
     try:
         sync_account_id = await resolve_sync_account_id(

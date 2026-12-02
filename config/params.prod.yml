@@ -14,6 +14,16 @@ admin:
 search_history:
   retention_cap: 20
 
+# Per-account caps on saved links and pinned searches. Same value for both
+# tiers until Pro exists; Pro raises its own entry here later.
+saved:
+  links:
+    free: 20
+    pro: 20
+  pinned_searches:
+    free: 5
+    pro: 5
+
 fast_mode:
   default_preset: balanced
   relative_cutoff: 0.6

@@ -18,7 +18,7 @@ from typing import Optional
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.db.models import Page, SearchHistory
+from src.db.models import Page, SavedItem, SearchHistory
 
 # Named ranges for "clear history" — the client sends one of these names,
 # never a raw duration, same "name not a number" reasoning as Fast mode's
@@ -66,7 +66,11 @@ async def clear_history(
 
 async def clear_all_data(sync_account_id: int, db: AsyncSession) -> None:
     """Full wipe: all pages (history + bookmarks), sections, embeddings,
-    and search history.
+    search history (pinned searches included), and saved links.
+
+    Saved links survive `clear_history` on purpose — they're self-contained
+    and the user chose them — so this is the only full-account path that
+    removes them.
 
     Categorization doesn't exist in this codebase (reverted) — there's
     nothing to clear or re-seed there yet.
@@ -75,4 +79,5 @@ async def clear_all_data(sync_account_id: int, db: AsyncSession) -> None:
     await db.execute(
         delete(SearchHistory).where(SearchHistory.user_id == sync_account_id)
     )
+    await db.execute(delete(SavedItem).where(SavedItem.user_id == sync_account_id))
     await db.commit()
