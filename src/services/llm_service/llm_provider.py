@@ -112,7 +112,7 @@ class LLMProvider:
         Get LLM by name.
         """
         if name not in self._models:
-            logger.error(f"LLM not found")
+            logger.error("LLM not found")
             raise ValueError(
                 f"LLM '{name}' not found. Available: {list(self._models.keys())}"
             )

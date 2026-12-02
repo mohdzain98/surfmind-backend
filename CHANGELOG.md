@@ -98,7 +98,7 @@ not a single day's work.
   `fast_strictness` columns so Recent Searches can tag and replay a fast
   search with the same preset it used. Benchmarked at ~13.8x faster than
   Standard on 15 real queries against real local data (~615ms vs
-  ~8,492ms average) — see `docs/task_and_plans/fast_mode_benchmark.md`.
+  ~8,492ms average) — see `docs/task_and_plans/done/fast_mode_benchmark.md`.
 - `DELETE /v1/user/history` gained `?range=1h|24h|7d|30d|all` (default
   `24h`, matching today's behavior) — scopes the delete to history
   visited within that window via `Page.visited_at` instead of always
