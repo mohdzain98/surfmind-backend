@@ -28,6 +28,7 @@ from src.db.models import (
     AppLog,
     LLMUsage,
     Page,
+    SavedItem,
     SearchHistory,
     SyncAccount,
     SyncCode,
@@ -229,11 +230,28 @@ async def stats_route(
     )
     page_counts = {flag: count for flag, count in page_counts_result.all()}
 
+    saved_links_total = (
+        await db.execute(select(func.count()).select_from(SavedItem))
+    ).scalar_one()
+    accounts_with_saved_links = (
+        await db.execute(select(func.count(func.distinct(SavedItem.user_id))))
+    ).scalar_one()
+    pinned_searches_total = (
+        await db.execute(
+            select(func.count())
+            .select_from(SearchHistory)
+            .where(SearchHistory.pinned.is_(True))
+        )
+    ).scalar_one()
+
     return {
         "total_accounts": total_accounts,
         "linked_accounts": linked_accounts,
         "total_pages_history": page_counts.get("history", 0),
         "total_pages_bookmark": page_counts.get("bookmark", 0),
+        "saved_links_total": saved_links_total,
+        "accounts_with_saved_links": accounts_with_saved_links,
+        "pinned_searches_total": pinned_searches_total,
     }
 
 
@@ -684,6 +702,24 @@ async def account_detail_route(
         )
     ).scalar_one()
 
+    saved_links_count = (
+        await db.execute(
+            select(func.count())
+            .select_from(SavedItem)
+            .where(SavedItem.user_id == sync_account_id)
+        )
+    ).scalar_one()
+    pinned_searches_count = (
+        await db.execute(
+            select(func.count())
+            .select_from(SearchHistory)
+            .where(
+                SearchHistory.user_id == sync_account_id,
+                SearchHistory.pinned.is_(True),
+            )
+        )
+    ).scalar_one()
+
     return {
         "syncAccountId": sync_account_id,
         "tier": account.tier,
@@ -695,6 +731,8 @@ async def account_detail_route(
         "llmInputTokens": input_tokens,
         "llmOutputTokens": output_tokens,
         "searchCount": search_count,
+        "savedLinksCount": saved_links_count,
+        "pinnedSearchesCount": pinned_searches_count,
     }
 
 

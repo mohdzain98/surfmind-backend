@@ -32,6 +32,7 @@ from src.db.session import async_session_factory, get_db
 from src.handlers.llm_exception_handler import llm_exc_handler
 from src.handlers.redis_exception_handler import redis_exc_handler
 from src.models.core import (
+    ClearRecentSearchesRequest,
     DataRequest,
     HistoryItem,
     PinSearchRequest,
@@ -50,6 +51,7 @@ from src.services.privacy_service.privacy import (
 from src.services.saved_service.saved import SavedLimitReached, get_tier
 from src.services.search_history_service.search_history import (
     SearchNotFound,
+    clear_recent_searches,
     get_recent_searches,
     persist_search,
     set_pinned,
@@ -537,6 +539,27 @@ async def pin_search_route(
     return result
 
 
+@router.post("/recent-searches/clear", response_model=Dict[str, Any])
+async def clear_recent_searches_route(
+    payload: ClearRecentSearchesRequest, db: AsyncSession = Depends(get_db)
+):
+    """Delete this account's Recent Searches. Pinned ones are kept unless
+    `keep_pinned` is false. Does not touch pages or saved links."""
+    sync_account_id = await resolve_sync_account_id(
+        browser_uuid=payload.browser_uuid, db=db
+    )
+    removed = await clear_recent_searches(
+        user_id=sync_account_id, keep_pinned=payload.keep_pinned, db=db
+    )
+    logger.info(
+        "recent searches cleared: account=%s removed=%d keep_pinned=%s",
+        sync_account_id,
+        removed,
+        payload.keep_pinned,
+    )
+    return {"removed": removed, "kept_pinned": payload.keep_pinned}
+
+
 @router.delete("/user/history", response_model=Dict[str, Any])
 async def clear_history_route(
     browser_uuid: str,
@@ -544,7 +567,8 @@ async def clear_history_route(
     db: AsyncSession = Depends(get_db),
 ):
     """Delete this account's history pages/sections/embeddings and Redis
-    cache. Bookmarks, search history, and account/sync setup are untouched.
+    cache. Bookmarks, search history, saved links, and account/sync setup are
+    untouched.
     Scoped to `sync_account_id`, so a synced user's delete reaches every
     linked browser, not just the requesting one.
 
@@ -584,10 +608,11 @@ async def clear_history_route(
 @router.delete("/user/data", response_model=Dict[str, Any])
 async def clear_all_data_route(browser_uuid: str, db: AsyncSession = Depends(get_db)):
     """Full wipe: pages (history + bookmarks), sections, embeddings,
-    search history, and the matching Redis cache. Does not touch the
-    `sync_accounts`/`users`/`sync_codes` rows — account, tier, and browser
-    links are preserved. Scoped to `sync_account_id`, so this clears every
-    linked browser's data, not just the requesting one.
+    search history (pinned included), saved links, and the matching Redis
+    cache. Does not touch the `sync_accounts`/`users`/`sync_codes` rows —
+    account, tier, and browser links are preserved. Scoped to
+    `sync_account_id`, so this clears every linked browser's data, not just
+    the requesting one.
     """
     try:
         sync_account_id = await resolve_sync_account_id(

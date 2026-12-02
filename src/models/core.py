@@ -182,6 +182,15 @@ class PinSearchRequest(BaseModel):
     pinned: bool = True
 
 
+class ClearRecentSearchesRequest(BaseModel):
+    """Request schema for clearing Recent Searches (pinned kept by default)."""
+
+    browser_uuid: str = Field(
+        validation_alias=AliasChoices("browser_uuid", "browserUuid")
+    )
+    keep_pinned: bool = True
+
+
 class SavedAddRequest(BaseModel):
     """Request schema for saving a search result as a link."""
 

@@ -182,3 +182,19 @@ async def set_pinned(
         "pinned_limit": limit,
         "evicted": evicted,
     }
+
+
+async def clear_recent_searches(
+    user_id: int, keep_pinned: bool, db: AsyncSession
+) -> int:
+    """Delete this account's Recent Searches, optionally keeping pinned ones.
+
+    Returns how many rows were removed. Separate from `clear_all_data`,
+    which wipes everything (pinned included) along with pages.
+    """
+    stmt = delete(SearchHistory).where(SearchHistory.user_id == user_id)
+    if keep_pinned:
+        stmt = stmt.where(SearchHistory.pinned.is_(False))
+    result = await db.execute(stmt)
+    await db.commit()
+    return result.rowcount
