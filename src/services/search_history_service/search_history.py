@@ -12,11 +12,12 @@ may already be torn down by the time the background task runs.
 
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import SearchHistory
 from src.db.session import async_session_factory
+from src.services.saved_service.saved import SavedLimitReached, lock_account
 from src.utility.logger import AppLogger
 from src.utility.settings import settings
 
@@ -62,11 +63,15 @@ async def persist_search(
 
 
 async def _trim_to_cap(user_id: int, db: AsyncSession) -> None:
-    """Evict this user's oldest-by-`created_at` rows beyond the retention cap."""
+    """Evict this user's oldest-by-`created_at` unpinned rows beyond the cap.
+
+    Pinned rows are neither counted toward the cap nor evicted — they have
+    their own cap (`saved.pinned_searches`).
+    """
     cap = settings.search_history_retention_cap
     overflow = (
         select(SearchHistory.id)
-        .where(SearchHistory.user_id == user_id)
+        .where(SearchHistory.user_id == user_id, SearchHistory.pinned.is_(False))
         .order_by(SearchHistory.created_at.desc())
         .offset(cap)
     )
@@ -75,26 +80,105 @@ async def _trim_to_cap(user_id: int, db: AsyncSession) -> None:
         await db.execute(delete(SearchHistory).where(SearchHistory.id.in_(evict_ids)))
 
 
+def _serialize(row: SearchHistory) -> Dict[str, Any]:
+    """The API shape of one stored search."""
+    return {
+        "id": row.id,
+        "query": row.query,
+        "flag": row.flag,
+        "answer": row.answer,
+        "sources": row.sources,
+        "mode": row.mode,
+        "fast_strictness": row.fast_strictness,
+        "pinned": row.pinned,
+        "created_at": row.created_at.isoformat(),
+    }
+
+
 async def get_recent_searches(
     user_id: str, limit: int, db: AsyncSession
 ) -> List[Dict[str, Any]]:
-    """Return this account's most recent searches, newest first."""
-    result = await db.execute(
+    """Return every pinned search (most recently pinned first), then the
+    newest `limit` unpinned ones.
+
+    Pinned rows are returned in full regardless of age or `limit` — an old
+    pinned search must not drop out of the list just because newer searches
+    pushed it past `limit`. Each row carries `pinned` so the client can group.
+    """
+    pinned = await db.execute(
         select(SearchHistory)
-        .where(SearchHistory.user_id == int(user_id))
+        .where(SearchHistory.user_id == int(user_id), SearchHistory.pinned.is_(True))
+        .order_by(SearchHistory.pinned_at.desc(), SearchHistory.id.desc())
+    )
+    recent = await db.execute(
+        select(SearchHistory)
+        .where(SearchHistory.user_id == int(user_id), SearchHistory.pinned.is_(False))
         .order_by(SearchHistory.created_at.desc())
         .limit(limit)
     )
-    return [
-        {
-            "id": row.id,
-            "query": row.query,
-            "flag": row.flag,
-            "answer": row.answer,
-            "sources": row.sources,
-            "mode": row.mode,
-            "fast_strictness": row.fast_strictness,
-            "created_at": row.created_at.isoformat(),
-        }
-        for row in result.scalars()
-    ]
+    return [_serialize(row) for row in (*pinned.scalars(), *recent.scalars())]
+
+
+class SearchNotFound(Exception):
+    """No stored search with this id on this account."""
+
+
+async def set_pinned(
+    user_id: int, search_id: int, pinned: bool, tier: str, db: AsyncSession
+) -> Dict[str, Any]:
+    """Pin or unpin one stored search; returns `{pinned, pinned_count,
+    pinned_limit, evicted}`.
+
+    Pinning serializes on the account row lock (same as saved links) so the
+    cap holds under concurrent pins; raises `SavedLimitReached` at the cap.
+    Already-pinned stays pinned without counting twice. Unpinning returns
+    the row to the normal recents, so the retention cap is re-applied and
+    `evicted` says whether it was old enough to fall off immediately.
+    """
+    limit = settings.pinned_searches_limit(tier)
+    await lock_account(user_id, db)
+    row = (
+        await db.execute(
+            select(SearchHistory).where(
+                SearchHistory.id == search_id, SearchHistory.user_id == user_id
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        await db.rollback()
+        raise SearchNotFound()
+
+    count = (
+        await db.execute(
+            select(func.count())
+            .select_from(SearchHistory)
+            .where(SearchHistory.user_id == user_id, SearchHistory.pinned.is_(True))
+        )
+    ).scalar_one()
+
+    evicted = False
+    if pinned and not row.pinned:
+        if count >= limit:
+            await db.rollback()
+            raise SavedLimitReached("pinned_searches", limit, count)
+        row.pinned = True
+        row.pinned_at = func.now()
+        count += 1
+    elif not pinned and row.pinned:
+        row.pinned = False
+        row.pinned_at = None
+        count -= 1
+        await db.flush()
+        await _trim_to_cap(user_id, db)
+        evicted = (
+            await db.execute(
+                select(SearchHistory.id).where(SearchHistory.id == search_id)
+            )
+        ).scalar_one_or_none() is None
+    await db.commit()
+    return {
+        "pinned": pinned and not evicted,
+        "pinned_count": count,
+        "pinned_limit": limit,
+        "evicted": evicted,
+    }

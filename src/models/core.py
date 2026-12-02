@@ -172,6 +172,16 @@ class SearchResponse(BaseModel):
     duration_ms: int | None = None
 
 
+class PinSearchRequest(BaseModel):
+    """Request schema for pinning (or unpinning) a stored Recent Search."""
+
+    browser_uuid: str = Field(
+        validation_alias=AliasChoices("browser_uuid", "browserUuid")
+    )
+    id: int
+    pinned: bool = True
+
+
 class SavedAddRequest(BaseModel):
     """Request schema for saving a search result as a link."""
 

@@ -13,6 +13,7 @@ from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    Boolean,
     DateTime,
     ForeignKey,
     Index,
@@ -260,6 +261,15 @@ class SearchHistory(Base):
     # saved client-side.
     mode: Mapped[str] = mapped_column(String, nullable=False, server_default="standard")
     fast_strictness: Mapped[str | None] = mapped_column(String, nullable=True)
+    # A pinned search is exempt from retention-cap eviction and counted
+    # against its own cap (`saved.pinned_searches`), not the recent-searches
+    # one. Pinning never re-runs the query — the stored answer/sources stay.
+    pinned: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default="false"
+    )
+    pinned_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
