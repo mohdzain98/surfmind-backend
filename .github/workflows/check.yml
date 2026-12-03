@@ -1,0 +1,40 @@
+# .github/workflows/check.yml
+name: Check
+
+# Runs on pull requests into staging and main — the branches that deploy.
+on:
+  pull_request:
+    branches: [staging, main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+        cache: pip
+
+    - name: Install dependencies
+      # Full requirements: migrations import app code, so alembic needs them.
+      run: |
+        pip install -r requirements.txt
+        pip install "black==26.5.1" "ruff==0.16.4"
+
+    - name: Black
+      run: black --check .
+
+    - name: Ruff
+      run: ruff check .
+
+    - name: Licence headers
+      run: python scripts/add_license_header.py --check
+
+    - name: Single Alembic head
+      run: |
+        heads=$(alembic heads | grep -c "(head)")
+        echo "Alembic heads: $heads"
+        test "$heads" -eq 1

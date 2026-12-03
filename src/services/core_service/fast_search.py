@@ -6,7 +6,7 @@
 
 Pure helper functions used by `CoreRetrieval.stream_fast_search` — kept out
 of `main.py`/`rag.py` since neither owns strictness-preset resolution or
-thresholding logic. See `docs/task_and_plans/fast_mode.md`.
+thresholding logic. See `docs/task_and_plans/done/fast_mode.md`.
 """
 
 from typing import Any, Dict, List, Optional, Tuple

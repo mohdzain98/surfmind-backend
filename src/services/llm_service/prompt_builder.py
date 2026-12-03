@@ -8,9 +8,10 @@ Generates chat prompts and parser prompts for the LLM pipeline.
 
 from langchain_core.prompts import (
     ChatPromptTemplate,
-    SystemMessagePromptTemplate,
     PromptTemplate,
+    SystemMessagePromptTemplate,
 )
+
 from src.utility.utils import Utility
 
 
@@ -89,7 +90,10 @@ class Prompts:
         """
         if flag == "history":
             promptParser = PromptTemplate(
-                template="Extract date and url from the given content.\n{format_instructions}\n{content}\n.",
+                template=(
+                    "Extract date and url from the given content.\n"
+                    "{format_instructions}\n{content}\n."
+                ),
                 input_variables=["content"],
                 partial_variables={
                     "format_instructions": parser.get_format_instructions()
@@ -97,7 +101,11 @@ class Prompts:
             )
         elif flag == "combined":
             promptParser = PromptTemplate(
-                template="Extract url, date (if available), and source_type (history or bookmark) from the given content.\n{format_instructions}\n{content}\n.",
+                template=(
+                    "Extract url, date (if available), and source_type "
+                    "(history or bookmark) from the given content.\n"
+                    "{format_instructions}\n{content}\n."
+                ),
                 input_variables=["content"],
                 partial_variables={
                     "format_instructions": parser.get_format_instructions()
@@ -105,7 +113,10 @@ class Prompts:
             )
         else:
             promptParser = PromptTemplate(
-                template="Extract url from the given content.\n{format_instructions}\n{content}\n.",
+                template=(
+                    "Extract url from the given content.\n"
+                    "{format_instructions}\n{content}\n."
+                ),
                 input_variables=["content"],
                 partial_variables={
                     "format_instructions": parser.get_format_instructions()

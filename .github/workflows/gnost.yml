@@ -1,0 +1,31 @@
+# Runs GNOST on pull requests to main or master: quality gate, onboarding guide and a pull
+# request comment with what the change touches. Written by `gnost init --github-action`; edit freely.
+# Pull requests from forks get the report in the job summary instead of a comment (their token
+# is read-only); `gnost init --github-action --fork-comments --force` adds a workflow that comments.
+name: GNOST
+
+on:
+  pull_request:
+    branches: [main, master]   # the branch the pull request goes INTO
+  # With sarif: "true", also scan the main branch so code scanning has something to compare with:
+  # push:
+  #   branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write      # for the pull request comment
+  # security-events: write  # add this and set `sarif: "true"` to show findings in code scanning
+
+jobs:
+  gnost:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history: hotspots and `gnost changes` need it
+      - uses: mohdzain98/gnost@v0.8.2
+        with:
+          comment: "true"   # one comment per pull request: blast radius, risk, new cycles
+          onboard: "true"   # also attach the .gnost/ guide to the run
+          sarif: "false"    # "true" uploads findings to code scanning
+          # fail-under: "7.5"   # fail the job when the quality score is below this

@@ -116,6 +116,19 @@ Two attribution columns on `Page`, easy to confuse:
   devices" apart from "account is at its retention cap" without
   hardcoding cap values client-side.
 
+### Saved links (`src/services/saved_service/saved.py`, `saved_controller.py`)
+`POST /v1/saved/add|list|remove` keep a per-account list of starred results
+(`saved_items`, FK to `sync_accounts` with `ON DELETE CASCADE`). A link is
+unique per *normalized* URL (`src/utility/url.py` — tracking params,
+fragment, trailing slash stripped); `pages` still hashes the raw URL, so
+don't reuse one for the other. Saved links are not embedded and play no part
+in retrieval. Caps (`saved.links`, `saved.pinned_searches` in
+`config/params.<env>.yml`) are enforced under `lock_account` (a row lock on
+the `sync_accounts` row) — count-then-insert alone races between two linked
+browsers. Pinned Recent Searches (`search_history.pinned`) are excluded from
+`_trim_to_cap` and always returned by `/v1/recent-searches`. Clear History
+leaves saved links alone; Clear All Data removes them.
+
 ### Sync/pairing (`src/services/sync_service/sync.py`, `sync_controller.py`)
 `browser_uuid` → `sync_account_id` via `users`. `generate_code`/`redeem_code`
 pair browsers (rate-limited via a Postgres advisory lock; redemption is a

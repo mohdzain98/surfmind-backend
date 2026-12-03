@@ -30,8 +30,7 @@ def upgrade() -> None:
     # recently synced section per bookmark page, and normalize its
     # heading_path/heading_path_hash so future syncs correctly upsert onto
     # it instead of drifting again.
-    op.execute(
-        """
+    op.execute("""
         WITH ranked AS (
             SELECT ps.id, ps.page_id,
                    ROW_NUMBER() OVER (
@@ -43,19 +42,16 @@ def upgrade() -> None:
         )
         DELETE FROM page_sections
         WHERE id IN (SELECT id FROM ranked WHERE rn > 1)
-        """
-    )
+        """)
     # section_embeddings for the deleted rows are removed automatically via
     # ondelete="CASCADE" on section_embeddings.section_id.
 
-    op.execute(
-        """
+    op.execute("""
         UPDATE page_sections ps
         SET heading_path = '{}', heading_path_hash = md5('')
         FROM pages p
         WHERE ps.page_id = p.id AND p.flag = 'bookmark'
-        """
-    )
+        """)
 
 
 def downgrade() -> None:
