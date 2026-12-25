@@ -44,7 +44,7 @@ task_detection:
 rag:
   provider: openai
   model:
-    free: gpt-4.1-mini
+    free: gpt-6-luna
     pro: gpt-5.6-terra
   temperature: 0.2
   max_tokens:
@@ -66,7 +66,7 @@ post_processing:
   fallback:
     provider: openai
     model:
-      free: gpt-4o-mini
+      free: gpt-6-luna
       pro: gpt-4.1-mini
 
 embeddings:
