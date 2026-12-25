@@ -14,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 
-from src.utility.url import normalize_url
+from src.utility.url import normalize_url, url_match_hash
 
 CASES = Path(__file__).resolve().parents[1] / "docs" / "url_normalization_cases.json"
 
@@ -30,6 +30,8 @@ def main() -> int:
             got = "<rejected>"
         if got != case["expected"]:
             failures.append(f'{case["name"]}: expected {case["expected"]}, got {got}')
+        elif url_match_hash(case["input"]) != case["expected_hash"]:
+            failures.append(f'{case["name"]}: hash mismatch for {case["expected"]}')
     for case in cases["invalid"]:
         try:
             got = normalize_url(case["input"])
