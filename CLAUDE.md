@@ -162,8 +162,12 @@ change that could strand already-"synced" local data (e.g. the Redis-only
 kind of change ships. Separately, `APP_VERSION` (read live from
 `pyproject.toml`, also exposed on `/health`) is this backend's own
 semantic version, independent of the frontend's. `pyproject.toml` is the
-only place to bump it — the README badge reads it dynamically from
-`main` too, so there's no second copy to keep in sync.
+only copy, and it is bumped automatically: every push to `staging` runs
+the workflow's `versioning` job (`scripts/bump_version.py`, minor +1, patch
+reset to 0), commits the bump to `staging`, and only then `deploy` runs.
+Don't bump it by hand. `main` just deploys what staging carried over via
+the staging → main PR, and the README badge reads it from `main`, so it
+shows the new version after that PR merges.
 
 ### Retrieval (`src/services/core_service/rag.py`, `main.py`)
 **`HybridRAGService`** splits parent docs (full page content) into

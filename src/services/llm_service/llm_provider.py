@@ -23,6 +23,10 @@ from src.utility.settings import settings
 
 logger = AppLogger.get_logger(__name__)
 
+# OpenAI model families that reject any `temperature` but the default (400
+# "unsupported_value"), so the parameter must be omitted for them.
+_FIXED_TEMPERATURE_PREFIXES = ("gpt-5", "gpt-6", "o1", "o3", "o4")
+
 
 class LLMProvider:
     """
@@ -91,10 +95,13 @@ class LLMProvider:
     ) -> BaseChatModel:
         """Construct a chat client for `provider` ("openai" or "gemini")."""
         if provider == "openai":
+            extra = {}
+            if not model.startswith(_FIXED_TEMPERATURE_PREFIXES):
+                extra["temperature"] = temperature
             return ChatOpenAI(
                 model=model,
-                temperature=temperature,
                 max_tokens=max_tokens,
+                **extra,
                 rate_limiter=rate_limiter,
                 api_key=SecretsProvider.get_openai_api_key(),
             )

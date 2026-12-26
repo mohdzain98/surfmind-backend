@@ -1,0 +1,153 @@
+{
+  "description": "Shared URL normalization cases. `valid`: normalize(input) must equal `expected`, and its match hash (first 16 bytes of SHA-256 of `expected`, 32 lowercase hex) must equal `expected_hash`. `invalid`: normalization must be rejected. Produced by src/utility/url.py; the extension port must match every case. Check the server with: python -m scripts.check_url_cases",
+  "valid": [
+    {
+      "name": "plain",
+      "input": "https://example.com/page",
+      "expected": "https://example.com/page",
+      "expected_hash": "3641c5f2274c5471278ab5bf1df6d185"
+    },
+    {
+      "name": "trailing slash on path",
+      "input": "https://example.com/page/",
+      "expected": "https://example.com/page",
+      "expected_hash": "3641c5f2274c5471278ab5bf1df6d185"
+    },
+    {
+      "name": "root path, no slash",
+      "input": "https://example.com",
+      "expected": "https://example.com/",
+      "expected_hash": "0f115db062b7c0dd030b16878c99dea5"
+    },
+    {
+      "name": "root path, slash",
+      "input": "https://example.com/",
+      "expected": "https://example.com/",
+      "expected_hash": "0f115db062b7c0dd030b16878c99dea5"
+    },
+    {
+      "name": "fragment dropped",
+      "input": "https://example.com/page#section-2",
+      "expected": "https://example.com/page",
+      "expected_hash": "3641c5f2274c5471278ab5bf1df6d185"
+    },
+    {
+      "name": "utm params dropped",
+      "input": "https://example.com/page?utm_source=x&utm_medium=y",
+      "expected": "https://example.com/page",
+      "expected_hash": "3641c5f2274c5471278ab5bf1df6d185"
+    },
+    {
+      "name": "click ids dropped",
+      "input": "https://example.com/page?fbclid=abc&gclid=def&msclkid=ghi",
+      "expected": "https://example.com/page",
+      "expected_hash": "3641c5f2274c5471278ab5bf1df6d185"
+    },
+    {
+      "name": "other params kept and sorted",
+      "input": "https://example.com/search?q=cats&b=2&a=1",
+      "expected": "https://example.com/search?a=1&b=2&q=cats",
+      "expected_hash": "db3fecf312f0b41ede49be7393a247cf"
+    },
+    {
+      "name": "tracking mixed with real params",
+      "input": "https://example.com/p?id=7&utm_campaign=z&fbclid=q",
+      "expected": "https://example.com/p?id=7",
+      "expected_hash": "34299cfb8d4e4c0f14e5fc61b989ba84"
+    },
+    {
+      "name": "blank param value kept",
+      "input": "https://example.com/p?flag=&x=1",
+      "expected": "https://example.com/p?flag=&x=1",
+      "expected_hash": "2e765093a9272bd9edb91654dab682f2"
+    },
+    {
+      "name": "scheme and host lowercased",
+      "input": "HTTPS://Example.COM/Page",
+      "expected": "https://example.com/Page",
+      "expected_hash": "9f997a87ab50467075eb6d3b59e62c00"
+    },
+    {
+      "name": "path case preserved",
+      "input": "https://example.com/CaseSensitive/Path",
+      "expected": "https://example.com/CaseSensitive/Path",
+      "expected_hash": "205f5e10b5bfd2484fb455ef9668c123"
+    },
+    {
+      "name": "www is NOT stripped",
+      "input": "https://www.example.com/page",
+      "expected": "https://www.example.com/page",
+      "expected_hash": "bc04e972e6b5d1660d62b603da7644e5"
+    },
+    {
+      "name": "default https port dropped",
+      "input": "https://example.com:443/page",
+      "expected": "https://example.com/page",
+      "expected_hash": "3641c5f2274c5471278ab5bf1df6d185"
+    },
+    {
+      "name": "default http port dropped",
+      "input": "http://example.com:80/page",
+      "expected": "http://example.com/page",
+      "expected_hash": "b2b930c1becd9bf779aec623d0a72653"
+    },
+    {
+      "name": "custom port kept",
+      "input": "https://example.com:8443/page",
+      "expected": "https://example.com:8443/page",
+      "expected_hash": "bcddf77cc015929223d3c8f2313ba172"
+    },
+    {
+      "name": "http kept as http",
+      "input": "http://example.com/page",
+      "expected": "http://example.com/page",
+      "expected_hash": "b2b930c1becd9bf779aec623d0a72653"
+    },
+    {
+      "name": "surrounding whitespace trimmed",
+      "input": "  https://example.com/page  ",
+      "expected": "https://example.com/page",
+      "expected_hash": "3641c5f2274c5471278ab5bf1df6d185"
+    },
+    {
+      "name": "trailing slash with query",
+      "input": "https://example.com/page/?a=1",
+      "expected": "https://example.com/page?a=1",
+      "expected_hash": "74e432cd3d91935dead9771a6be6cac7"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "empty",
+      "input": ""
+    },
+    {
+      "name": "no scheme",
+      "input": "example.com/page"
+    },
+    {
+      "name": "ftp scheme",
+      "input": "ftp://example.com/file"
+    },
+    {
+      "name": "chrome internal",
+      "input": "chrome://settings"
+    },
+    {
+      "name": "extension page",
+      "input": "chrome-extension://abcdef/page.html"
+    },
+    {
+      "name": "about page",
+      "input": "about:blank"
+    },
+    {
+      "name": "javascript",
+      "input": "javascript:alert(1)"
+    },
+    {
+      "name": "no host",
+      "input": "https:///path"
+    }
+  ]
+}

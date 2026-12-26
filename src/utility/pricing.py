@@ -6,7 +6,9 @@
 
 Manually maintained — no live pricing API exists. Source: OpenAI
 (developers.openai.com/api/docs/pricing) and Google
-(ai.google.dev/gemini-api/docs/pricing), checked 2026-09-20. A stale entry
+(ai.google.dev/gemini-api/docs/pricing), checked 2026-09-20. gpt-6-luna was
+added 2026-12-25 from third-party aggregators; verify it against OpenAI's
+pricing page. A stale entry
 just means the estimate drifts from reality, not that anything breaks —
 update the table when a provider changes prices.
 """
@@ -18,6 +20,7 @@ from typing import Optional
 PRICING_PER_MILLION_TOKENS: dict[tuple[str, str], dict[str, float]] = {
     ("openai", "gpt-4o-mini"): {"input": 0.15, "output": 0.60},
     ("openai", "gpt-4.1-mini"): {"input": 0.40, "output": 1.60},
+    ("openai", "gpt-6-luna"): {"input": 0.10, "output": 0.50},
     ("openai", "text-embedding-3-small"): {"input": 0.02, "output": 0.0},
     ("gemini", "gemini-2.5-flash-lite"): {"input": 0.10, "output": 0.40},
     # gemini-embedding-001 isn't on Google's current pricing page (possibly
