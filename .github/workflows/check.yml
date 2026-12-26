@@ -33,6 +33,9 @@ jobs:
     - name: Licence headers
       run: python scripts/add_license_header.py --check
 
+    - name: URL normalization cases
+      run: python -m scripts.check_url_cases
+
     - name: Single Alembic head
       run: |
         heads=$(alembic heads | grep -c "(head)")

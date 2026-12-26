@@ -6,7 +6,7 @@ name: GNOST
 
 on:
   pull_request:
-    branches: [main, master]   # the branch the pull request goes INTO
+    branches: [main, staging]   # the branch the pull request goes INTO
   # With sarif: "true", also scan the main branch so code scanning has something to compare with:
   # push:
   #   branches: [main]

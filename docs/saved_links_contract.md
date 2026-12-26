@@ -10,8 +10,8 @@ account**, so they appear on every linked browser.
 ### `POST /v1/saved/add`
 ```json
 { "browser_uuid": "...", "url": "https://...", "title": "...",
-  "source_type": "history|bookmark", "saved_from_query": "semantic layer pricing",
-  "snippet": "..." }
+  "source_type": "history|bookmark|<other: stored as unknown>",
+  "saved_from_query": "semantic layer pricing", "snippet": "..." }
 ```
 Only `browser_uuid` and `url` are required. Response `200`:
 ```json
@@ -99,3 +99,10 @@ Say so in the Clear All Data confirmation: it removes saved links too.
 ## Limits (free tier, today)
 20 saved links, 5 pinned searches. Read them from `limit` / `pinned_limit` in responses;
 never hardcode them (Pro will raise them).
+
+## URL normalization
+
+The server's rules are pinned by `docs/url_normalization_cases.json` (valid
+inputs with expected output, plus inputs that must be rejected). A client-side
+port must pass every case. Notably, `www.` is **not** stripped. Check the server
+side with `python -m scripts.check_url_cases` (also run in CI).

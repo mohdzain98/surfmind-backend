@@ -11,6 +11,7 @@ still de-duplicates on a hash of the raw URL (`ingestion._hash_url`), which
 is a separate, already-shipped constraint this must not change.
 """
 
+import hashlib
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 MAX_URL_LENGTH = 2048
@@ -72,3 +73,10 @@ def domain_of(url: str) -> str:
         return ""
     host = host.lower()
     return host[4:] if host.startswith("www.") else host
+
+
+def url_match_hash(url: str) -> str:
+    """Match key for scoped search: first 16 bytes of SHA-256 of the
+    normalized URL, as 32 lowercase hex characters. Raises `ValueError` for
+    a URL `normalize_url` rejects."""
+    return hashlib.sha256(normalize_url(url).encode("utf-8")).hexdigest()[:32]
