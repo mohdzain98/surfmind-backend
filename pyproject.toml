@@ -1,6 +1,6 @@
 [project]
 name = "surfmind-backend"
-version = "1.83.0"
+version = "1.84.0"
 license = { text = "PolyForm-Noncommercial-1.0.0" }
 
 [tool.black]
