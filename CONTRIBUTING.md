@@ -73,7 +73,7 @@ By submitting a pull request, you agree that:
 - you wrote the contribution yourself, or otherwise have the right to
   submit it;
 - it is licensed under the same terms as this repository (PolyForm
-  Noncommercial License 1.0.0, see `LICENSE`); and
+  Noncommercial License 1.0.0, see `LICENSE.md`); and
 - you also grant Mohd Zain a perpetual, worldwide, irrevocable,
   royalty-free right to use, modify, and relicense your contribution
   under any other terms, including commercial licenses.
